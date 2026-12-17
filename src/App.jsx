@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
 import { apiGet, apiPost } from './api';
+import { formatDateTime, fromBogotaInput, toBogotaInput } from './format';
 import DateFilter from './components/DateFilter';
 import KpiCards from './components/KpiCards';
 import AvailabilityChart from './components/AvailabilityChart';
 import RecordsTable from './components/RecordsTable';
 import ChatPanel from './components/ChatPanel';
-
-function inputDate(value) {
-  return value ? value.slice(0, 16) : '';
-}
-
-function apiDate(value) {
-  return value ? `${value}:00Z` : null;
-}
 
 export default function App() {
   const [from, setFrom] = useState('');
@@ -29,8 +22,8 @@ export default function App() {
     apiGet('summary')
       .then((data) => {
         setPeriod(data.metadata);
-        setFrom(inputDate(data.metadata.from));
-        setTo(inputDate(data.metadata.to));
+        setFrom(toBogotaInput(data.metadata.from));
+        setTo(toBogotaInput(data.metadata.to));
       })
       .catch((cause) => setError(cause.message))
       .finally(() => setLoading(false));
@@ -38,7 +31,7 @@ export default function App() {
 
   useEffect(() => {
     if (!period) return;
-    const params = { from: apiDate(from), to: apiDate(to) };
+    const params = { from: fromBogotaInput(from), to: fromBogotaInput(to) };
     setLoading(true);
     setError('');
     Promise.all([
@@ -55,41 +48,57 @@ export default function App() {
 
   function resetDates() {
     setPage(1);
-    setFrom(inputDate(period?.from));
-    setTo(inputDate(period?.to));
+    setFrom(toBogotaInput(period?.from));
+    setTo(toBogotaInput(period?.to));
   }
 
   async function sendChat(message) {
-    return apiPost('chat', { message, from: apiDate(from), to: apiDate(to) });
+    return apiPost('chat', { message, from: fromBogotaInput(from), to: fromBogotaInput(to) });
   }
 
+  const coverage = period
+    ? `${formatDateTime(period.from)} a ${formatDateTime(period.to)}`
+    : 'Cargando el periodo disponible';
+
   return (
-    <main>
-      <header className="app-header">
-        <div>
-          <span className="eyebrow">Operaciones</span>
-          <h1>Disponibilidad de tiendas</h1>
-          <p>Seguimiento de la métrica de tiendas visibles reportada en los datos históricos.</p>
+    <>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <div className="logo" role="img" aria-label="rappi">
+            <span className="logo-word">rappi</span>
+          </div>
+          <div className="masthead-copy">
+            <h1>Disponibilidad de tiendas</h1>
+            <p>Tiendas visibles del monitoreo sintético. Las horas del tablero están en Bogotá.</p>
+          </div>
+          <p className="coverage">
+            <span>Periodo cargado</span>
+            {coverage}
+          </p>
         </div>
-        <div className="status"><span />Datos históricos</div>
       </header>
 
-      <DateFilter
-        from={from}
-        to={to}
-        onFromChange={(value) => { setPage(1); setFrom(value); }}
-        onToChange={(value) => { setPage(1); setTo(value); }}
-        onReset={resetDates}
-      />
+      <main>
+        <DateFilter
+          from={from}
+          to={to}
+          onFromChange={(value) => { setPage(1); setFrom(value); }}
+          onToChange={(value) => { setPage(1); setTo(value); }}
+          onReset={resetDates}
+        />
 
-      {error && <div className="error-banner">{error}</div>}
-      {loading && <div className="loading">Actualizando datos…</div>}
-      <KpiCards indicators={summary.indicators} />
-      <AvailabilityChart points={points} />
-      <div className="bottom-grid">
-        <RecordsTable result={records} onPageChange={setPage} />
-        <ChatPanel onSend={sendChat} />
-      </div>
-    </main>
+        {error && <div className="error-banner" role="alert">{error}</div>}
+        {loading && <p className="loading">Actualizando datos…</p>}
+        <KpiCards indicators={summary.indicators} />
+        <AvailabilityChart points={points} />
+        <div className="bottom-grid">
+          <RecordsTable result={records} onPageChange={setPage} />
+          <ChatPanel onSend={sendChat} />
+        </div>
+        <p className="footnote">
+          Cada punto es el promedio de las lecturas de <code>synthetic_monitoring_visible_stores</code> en un intervalo de 10 minutos. Los archivos no traen estados online u offline, así que el porcentaje de disponibilidad no se puede calcular por duración.
+        </p>
+      </main>
+    </>
   );
 }

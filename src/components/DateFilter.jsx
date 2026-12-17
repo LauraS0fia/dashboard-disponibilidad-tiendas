@@ -9,7 +9,8 @@ export default function DateFilter({ from, to, onFromChange, onToChange, onReset
         Hasta
         <input type="datetime-local" value={to} onChange={(event) => onToChange(event.target.value)} />
       </label>
-      <button type="button" className="secondary-button" onClick={onReset}>Restablecer</button>
+      <p className="filter-note">Hora de Bogotá (UTC−5). El filtro aplica a los indicadores, el gráfico y la tabla.</p>
+      <button type="button" className="secondary-button" onClick={onReset}>Restablecer periodo</button>
     </section>
   );
 }

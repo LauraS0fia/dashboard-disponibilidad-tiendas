@@ -48,7 +48,7 @@ export function getRecords(data, from, to, page = 1, pageSize = 25) {
     page,
     pageSize,
     total,
-    totalPages: Math.ceil(total / pageSize)
+    totalPages: total === 0 ? 1 : Math.ceil(total / pageSize)
   };
 }
 
